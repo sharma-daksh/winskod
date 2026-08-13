@@ -1,0 +1,10 @@
+# ===================== REQUIREMENTS.TXT =====================
+
+numpy
+scipy
+sounddevice
+noisereduce
+openai-whisper
+torch
+torchaudio
+
