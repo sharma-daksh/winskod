@@ -263,7 +263,6 @@ def detect_all_intents(text: str) -> list[str]:
     # --------------------------------------------------------
     # CLOSE APPLICATION
     # --------------------------------------------------------
-
     if re.search(
         r"\b(close|quit|exit|terminate|stop)\b"
         r".{0,80}?"
@@ -273,11 +272,9 @@ def detect_all_intents(text: str) -> list[str]:
         text,
     ):
         intents.append("close_application")
-
     # --------------------------------------------------------
     # OPEN URL
     # --------------------------------------------------------
-
     if re.search(
         r"\b(open|visit|go\s+to)\b"
         r".{0,100}?"
@@ -289,13 +286,11 @@ def detect_all_intents(text: str) -> list[str]:
     # --------------------------------------------------------
     # SEARCH
     # --------------------------------------------------------
-
     if re.search(
         r"\b(search|find|look\s+for|look\s+up)\b",
         text,
     ):
         intents.append("search")
-
     # --------------------------------------------------------
     # LIST DIRECTORY
     # --------------------------------------------------------

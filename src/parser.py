@@ -14,6 +14,8 @@ from .entities import (
     extract_move_target,
     extract_new_name,
     extract_search_query,
+    extract_rename_target,
+    extract_multiple_items,
 )
 
 
@@ -50,22 +52,36 @@ class OSCommandParser:
 
         if intent == "create_file":
 
-            target = extract_named_file(
-                normalized
-            )
+            # Check for multiple items first (synced with delete)
+            items = extract_multiple_items(normalized)
+
+            if items:
+                target = items[0]
+            else:
+                target = (
+                    extract_named_file(
+                        normalized
+                    )
+                )
+                items = [target] if target else []
 
             location = extract_location(
                 normalized
             )
 
             if not target:
-
-                ambiguous = True
-
-                reason = (
-                    "File name was not specified."
+                # Fallback pattern for simple names
+                match = re.search(
+                    r"\b(create|make)\s+(?:file|document)?\s*([a-z0-9_.-]+)",
+                    normalized,
                 )
+                if match:
+                    target = match.group(2)
+                    items = [target]
 
+            if not target:
+                ambiguous = True
+                reason = "File name was not specified."
                 confidence = 0.55
 
         # -------------------------
@@ -114,14 +130,21 @@ class OSCommandParser:
 
             confirmation = True
 
-            target = (
-                extract_named_file(
-                    normalized
+            # Check for multiple items first
+            items = extract_multiple_items(normalized)
+
+            if items:
+                target = items[0] # Primary target for backward compatibility
+            else:
+                target = (
+                    extract_named_file(
+                        normalized
+                    )
+                    or extract_named_folder(
+                        normalized
+                    )
                 )
-                or extract_named_folder(
-                    normalized
-                )
-            )
+                items = [target] if target else []
 
             location = extract_location(
                 normalized
@@ -141,6 +164,7 @@ class OSCommandParser:
                     target = (
                         match.group(2)
                     )
+                    items = [target]
 
             if not target:
 
@@ -194,7 +218,7 @@ class OSCommandParser:
 
                 confidence = 0.55
 
-        # -------------------------
+       # -------------------------
         # RENAME
         # -------------------------
 
@@ -205,12 +229,19 @@ class OSCommandParser:
             )
 
             target = (
-                extract_named_file(
+                extract_rename_target(
+                    normalized
+                )
+                or extract_named_file(
                     normalized
                 )
                 or extract_named_folder(
                     normalized
                 )
+            )
+
+            location = extract_location(
+                normalized
             )
 
             if not target or not new_name:
@@ -341,6 +372,16 @@ class OSCommandParser:
 
         if intent == "create_file":
 
+            if items and len(items) > 1:
+                if len(items) == 2:
+                    items_str = f"{items[0]} and {items[1]}"
+                else:
+                    items_str = ", ".join(items[:-1]) + f", and {items[-1]}"
+                    
+                if location:
+                    return f"Create files ({items_str}) inside {location}."
+                return f"Create files: {items_str}."
+
             if target and location:
 
                 return (
@@ -393,22 +434,23 @@ class OSCommandParser:
 
         if intent == "delete":
 
-            if target and location:
+            if items and len(items) > 1:
+                if len(items) == 2:
+                    items_str = f"{items[0]} and {items[1]}"
+                else:
+                    items_str = ", ".join(items[:-1]) + f", and {items[-1]}"
+                    
+                if location:
+                    return f"Delete items ({items_str}) from {location}."
+                return f"Delete items: {items_str}."
 
-                return (
-                    f"Delete {target} "
-                    f"from {location}."
-                )
+            if target and location:
+                return f"Delete {target} from {location}."
 
             if target:
+                return f"Delete {target}."
 
-                return (
-                    f"Delete {target}."
-                )
-
-            return (
-                "Delete the specified item."
-            )
+            return "Delete the specified item."
 
         if intent == "move":
 

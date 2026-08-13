@@ -7,10 +7,10 @@ def takecommand() -> str:
     with sr.Microphone() as source:
         print("Listening...")
         r.adjust_for_ambient_noise(source, duration=0.5)
-        r.pause_threshold = 0.8
+        r.pause_threshold = 1.2
 
         try:
-            audio = r.listen(source, timeout=5, phrase_time_limit=5)
+            audio = r.listen(source, timeout=5, phrase_time_limit=10)
         except sr.WaitTimeoutError:
             print("Timeout... try again")
             return None
